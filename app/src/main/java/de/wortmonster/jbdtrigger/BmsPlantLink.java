@@ -14,6 +14,9 @@ final class BmsPlantLink implements AutoCloseable {
     private static final Uri URI=Uri.parse("content://de.wattpit.app.roller-link");
     private final Context context;
     private final SharedPreferences prefs;
+    private final SharedPreferences parked;
+    private final Object parkedLock = new Object();
+    private static final long SAVE_INTERVAL = 15000;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final Runnable yield;
     private final ScheduledExecutorService worker=Executors.newSingleThreadScheduledExecutor();
@@ -23,9 +26,10 @@ final class BmsPlantLink implements AutoCloseable {
     private volatile boolean ready,available,granted,wanted,released,yielding,stopped,tripEnded=true,busy;
     private volatile long generation,lastHost,homeSince;
     private long nextSequence;
-    private static final class Sample {final String mac;final byte[] frame;final long elapsed,sequence;Sample(String m,byte[] f,long at,long seq){mac=m;frame=f.clone();elapsed=at;sequence=seq;}}
+    private static final class Sample {final String mac;final byte[] frame;final long elapsed,sequence,at;Sample(String m,byte[] f,long seen,long seq){mac=m;frame=f.clone();elapsed=seen;sequence=seq;at=System.currentTimeMillis();}}
     private volatile Sample sample;
     BmsPlantLink(Context c,Runnable callback){context=c;yield=callback;prefs=c.getSharedPreferences("settings",Context.MODE_PRIVATE);
+        parked=c.getSharedPreferences("autarpie-abstellstand",Context.MODE_PRIVATE);
         token=UUID.randomUUID().toString();epoch=prefs.getLong("plant_reader_epoch",0)+1;prefs.edit().putLong("plant_reader_epoch",epoch).commit();
         wanted=prefs.getBoolean("plant_reader_wanted",false);
     }
@@ -36,7 +40,43 @@ final class BmsPlantLink implements AutoCloseable {
         tripEnded=ended;busy=controlBusy;
     }
     void sample(String address,byte[] bytes){sample=new Sample(address,bytes,SystemClock.elapsedRealtime(),++nextSequence);if(!available&&!wanted&&!released){wanted=true;prefs.edit().putBoolean("plant_reader_wanted",true).apply();}}
-    void disconnected(){sample=null;}
+    void disconnected(){
+        rememberParked(sample, true);
+        sample=null;
+        if (!stopped) worker.execute(this::sendParked);
+    }
+    private void rememberParked(Sample value, boolean force) {
+        if (value == null || !value.mac.matches("(?i)([0-9a-f]{2}:){5}[0-9a-f]{2}")) return;
+        BmsPacket bms = BmsPacket.decode(value.frame);
+        if (bms == null || bms.soc < 0 || bms.soc > 100) return;
+        String key = value.mac.toUpperCase(Locale.ROOT);
+        synchronized (parkedLock) {
+            long previous = parked.getLong("at." + key, 0);
+            if (value.at <= previous || !force && value.at - previous < SAVE_INTERVAL) return;
+            parked.edit().putLong("at." + key, value.at).putInt("soc." + key, bms.soc).putBoolean("pending." + key, true).commit();
+        }
+    }
+    private void sendParked() {
+        try {
+            if (!trusted()) return;
+            for (String key : parked.getAll().keySet()) {
+                if (!key.startsWith("pending.") || !parked.getBoolean(key, false)) continue;
+                String address = key.substring("pending.".length());
+                long at;
+                int soc;
+                synchronized (parkedLock) {
+                    at = parked.getLong("at." + address, 0);
+                    soc = parked.getInt("soc." + address, -1);
+                }
+                Bundle answer = call("parked", address, new JSONObject().put("at", at).put("soc", soc));
+                if (answer != null && answer.getBoolean("accepted")) synchronized (parkedLock) {
+                    if (at == parked.getLong("at." + address, 0)) parked.edit().remove(key).commit();
+                }
+            }
+        } catch (Exception ignored) {
+            // Retry the local delivery during the next readiness cycle.
+        }
+    }
     void request(){wanted=true;released=yielding=false;granted=false;generation++;prefs.edit().putBoolean("plant_reader_wanted",true).apply();worker.execute(this::exchange);}
     void cancelTake(){wanted=false;granted=false;generation++;prefs.edit().putBoolean("plant_reader_wanted",false).apply();worker.execute(()->callCancel());}
     boolean allowed(){if(!ready)return false;if(released||yielding)return !available&&SystemClock.elapsedRealtime()-lastHost>15000;return !available||wanted&&granted;}
@@ -56,7 +96,10 @@ final class BmsPlantLink implements AutoCloseable {
     private Bundle call(String action,String address,JSONObject data){Bundle extras=new Bundle();extras.putString("payload",data.toString());return context.getContentResolver().call(URI,action,address,extras);}
     private void callCancel(){try{if(trusted()&&!mac.isEmpty())call("cancel",mac,new JSONObject().put("token",readerToken()).put("epoch",epoch));}catch(Exception ignored){}}
     private synchronized void exchange(){
-        if(stopped||mac.isEmpty())return;long version=generation;String address=mac;
+        if (stopped) return;
+        rememberParked(sample, false);
+        sendParked();
+        if(mac.isEmpty())return;long version=generation;String address=mac;
         try{
             if(!trusted()){ready=true;available=false;granted=true;message="Direkte BMS-Verbindung · keine gekoppelte Zentrale";return;}
             long now=SystemClock.elapsedRealtime();Sample captured=sample;long age=captured==null?Long.MAX_VALUE:now-captured.elapsed;
@@ -77,5 +120,11 @@ final class BmsPlantLink implements AutoCloseable {
         }catch(SecurityException e){ready=true;available=true;granted=false;message="BMS-Übergabe verweigert · App-Signaturen prüfen";}
         catch(Exception e){if(version==generation){ready=true;available=false;granted=true;homeSince=0;message="Zentrale nicht erreichbar · direkte BMS-Verbindung";}}
     }
-    @Override public void close(){stopped=true;generation++;worker.shutdownNow();}
+    @Override public void close(){
+        rememberParked(sample, true);
+        stopped=true;
+        generation++;
+        worker.execute(this::sendParked);
+        worker.shutdown();
+    }
 }
