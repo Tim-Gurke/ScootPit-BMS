@@ -1,5 +1,7 @@
 # Automatik, Bereitschaft und Samsung-Routinen
 
+Ab 1.6.15 sind interne BMS-Status-Broadcasts ausschließlich an ScootPit adressiert. Die vorgesehenen Benachrichtigungen für Samsung-Routinen und die autorisierte lokale Gegen-App bleiben von dieser Begrenzung unberührt. Unautorisierte externe Empfänger sollen keine internen BMS-Ereignisse mehr erhalten.
+
 [← Übersicht](../README.md)
 
 ## Automatische Scooter-Auswahl

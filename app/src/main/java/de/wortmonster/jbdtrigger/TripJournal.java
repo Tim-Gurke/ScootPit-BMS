@@ -2,7 +2,6 @@ package de.wortmonster.jbdtrigger;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.os.Environment;
 import org.json.JSONObject;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -23,13 +22,14 @@ final class TripJournal {
     }
     static List<Ride> list(Context c,SharedPreferences prefs,int days)throws IOException{
         List<Ride> result=new ArrayList<>();
-        File root=c.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
-        if(root==null)root=new File(c.getFilesDir(),"trips");
-        File folder=new File(new File(root,"ScootPit-BMS"),prefs.getString(ScooterProfiles.ACTIVE,"legacy"));
-        File[] files=folder.listFiles((d,n)->n.endsWith(".json"));if(files==null)return result;
+        String profile=prefs.getString(ScooterProfiles.ACTIVE,"legacy");
+        File privateFolder=TripStorage.folder(c,profile);
         long from=Long.MIN_VALUE;if(days>0){Calendar cutoff=Calendar.getInstance();cutoff.add(Calendar.DAY_OF_YEAR,-days);from=cutoff.getTimeInMillis();}
+        for(File folder:TripStorage.folders(c,profile)){
+        File[] files=folder.listFiles((d,n)->n.endsWith(".json"));if(files==null)continue;
         for(File file:files){
             if(file.length()>1000000)continue;
+            if(!folder.equals(privateFolder)&&duplicateLegacy(file,privateFolder))continue;
             try{JSONObject m=new JSONObject(new String(java.nio.file.Files.readAllBytes(file.toPath()),StandardCharsets.UTF_8));
                 if(days>0&&m.optLong("started_at",0)<from)continue;
                 Ride ride=new Ride();ride.metadata=m;ride.start=m.getLong("started_at");ride.end=m.getLong("ended_at");
@@ -38,9 +38,16 @@ final class TripJournal {
                 ride.maxPower=m.optDouble("max_power_w",Double.NaN);ride.moving=m.optLong("moving_ms",-1);ride.standing=m.optLong("standing_ms",-1);
                 String stem=file.getName().substring(0,file.getName().length()-5);
                 ride.csv=new File(folder,stem+".csv");ride.gpx=new File(folder,stem+".gpx");result.add(ride);
-            }catch(Exception e){android.util.Log.w("ScootPit","Unlesbare Fahrt: "+file.getName(),e);}
-        }
+            }catch(Exception e){android.util.Log.w("ScootPit","Eine Fahrt konnte nicht gelesen werden");}
+        }}
         result.sort((a,b)->Long.compare(b.start,a.start));return result;
+    }
+    private static boolean duplicateLegacy(File metadata,File privateFolder){
+        String stem=metadata.getName().substring(0,metadata.getName().length()-5);
+        try{for(String extension:new String[]{".json",".csv",".gpx"}){
+            File old=new File(metadata.getParentFile(),stem+extension);
+            if(old.exists()&&!TripFileMigration.sameContents(old,new File(privateFolder,stem+extension)))return false;
+        }return true;}catch(IOException e){return false;}
     }
     static void loadPoints(Ride r)throws IOException{
         if(!r.points.isEmpty())return;

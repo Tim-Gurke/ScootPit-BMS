@@ -1,5 +1,7 @@
 # ScootPit mit Watt’n’Pit verwenden
 
+**Hinweis zu 1.6.15:** Das Datenschutzupdate ändert nicht das vorhandene Kopplungsprotokoll, die Release-Signatur oder die Paket-/Signaturprüfung der berechtigten Gegen-App. Die bisherigen Mindestversionen gelten weiter. AutarPie 3.7.1 wurde für die physische BMS-Übergabe mit diesem Update noch nicht am Roller bestätigt.
+
 [← Übersicht](../README.md) · [Bedienungsanleitung](anleitung.md)
 
 Ab **ScootPit BMS 1.6.13** und **Watt’n’Pit 1.5.0** können die beiden offiziellen Apps auf demselben Android-Handy aktuelle BMS-Grunddaten lokal gemeinsam nutzen. Eine Verbindung zum Internet ist für diesen Austausch nicht erforderlich. Die physische Bluetooth-Übergabe muss mit dem jeweiligen Handy und BMS geprüft werden.

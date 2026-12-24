@@ -32,7 +32,7 @@ final class StorageFolders {
             main.removeCallbacks(saveTask);main.postDelayed(saveTask,System.currentTimeMillis()-lastSaved>10000?0:2000);
         }
     };
-    private StorageFolders(Context c){context=c.getApplicationContext();prefs=context.getSharedPreferences("settings",Context.MODE_PRIVATE);prefs.registerOnSharedPreferenceChangeListener(listener);worker.execute(this::retry);}
+    private StorageFolders(Context c){context=c.getApplicationContext();prefs=context.getSharedPreferences("settings",Context.MODE_PRIVATE);prefs.registerOnSharedPreferenceChangeListener(listener);worker.execute(()->{TripStorage.migrate(context,prefs);retry();});}
     static synchronized StorageFolders install(Context c){if(instance==null)instance=new StorageFolders(c);return instance;}
     interface Result{void done(String error);}
     void run(Runnable task,Result callback){worker.execute(()->{String error=null;try{task.run();}catch(Exception e){error=e.getMessage();}String message=error;main.post(()->callback.done(message));});}
@@ -135,14 +135,15 @@ final class StorageFolders {
     void retry(){
         JSONArray pending=new JSONArray();String error=null;
         try{JSONArray jobs=new JSONArray(prefs.getString("pending_exports","[]"));for(int i=0;i<jobs.length();i++){JSONObject job=jobs.getJSONObject(i);try{
-            File file=new File(job.getString("path"));if(!file.isFile())throw new IOException("Lokale Fahrtdatei fehlt: "+file.getName());
+            File file=TripStorage.resolve(context,job.getString("path"));if(!file.isFile())throw new IOException("Lokale Fahrtdatei fehlt: "+file.getName());
+            job.put("path",file.getAbsolutePath());
             Uri uri=document(context,job.getString("tree"),file.getName(),true,file.getName().endsWith(".gpx")?"application/gpx+xml":file.getName().endsWith(".csv")?"text/csv":"application/json");
             try(InputStream input=new FileInputStream(file);OutputStream output=context.getContentResolver().openOutputStream(uri,"wt")){if(output==null)throw new IOException("Fahrtenordner nicht beschreibbar");byte[] b=new byte[8192];int n;while((n=input.read(b))>=0)output.write(b,0,n);output.flush();}
         }catch(Exception e){pending.put(job);error=e.getMessage();}}
         }catch(Exception e){error=e.getMessage();}
         SharedPreferences.Editor edit=prefs.edit().putString("pending_exports",pending.toString());if(error==null)edit.remove("trip_storage_error");else edit.putString("trip_storage_error","Fahrt lokal gesichert; Kopie in Zielordner ausstehend: "+error);edit.apply();
     }
-    void retryAsync(){worker.execute(()->{retry();save();});}
+    void retryAsync(){worker.execute(()->{TripStorage.migrate(context,prefs);retry();save();});}
 }
 
 

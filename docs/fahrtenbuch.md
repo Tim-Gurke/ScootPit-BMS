@@ -1,5 +1,7 @@
 # Fahrtenbuch, Karte und Statistiken
 
+Ab 1.6.15 liegt das lokale Fahrtenbuch im internen App-Speicher. Bereits vorhandene app-eigene externe Dateien werden nach Prüfung übernommen. Bei Konflikten bleiben vorhandene Dateien erhalten; unter **Einstellungen → Speicherorte** kann die Übernahme erneut versucht werden. Der selbst gewählte Fahrtenexport bleibt verfügbar. Vor einer Deinstallation oder einem Gerätewechsel sowohl Einstellungen als auch Fahrten sichern; automatische Android-Sicherungen sind deaktiviert.
+
 [← Übersicht](../README.md)
 
 ## Fahrt auswählen

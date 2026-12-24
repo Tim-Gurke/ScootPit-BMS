@@ -2,9 +2,13 @@
 
 [← Übersicht](../README.md)
 
-## Stand 1.6.13
+## Stand 1.6.15
 
-`versionName` ist **1.6.13**, `versionCode` **47**. Die Versionsanzeige im Appkopf und am Ende der Einstellungen liest die installierte Paketversion aus. Die vorhandene App-ID und Release-Signatur werden für Updates weiterverwendet.
+`versionName` ist **1.6.15**, `versionCode` **49**. Die Versionsanzeige im Appkopf und am Ende der Einstellungen liest die installierte Paketversion aus. Die vorhandene App-ID und Release-Signatur werden für Updates weiterverwendet.
+
+`TripStorage` legt neue Fahrten im internen App-Speicher ab. `TripFileMigration` kopiert alte app-eigene externe Dateien profilweise, verifiziert SHA-256, überschreibt keine abweichenden Dateien und löscht alte Kopien erst nach erfolgreicher Prüfung des zugehörigen Dateisatzes. Die Regressionstests prüfen Konflikte, Wiederaufnahme und fehlenden Zielspeicher; der Android-Test prüft die tatsächliche Dateimigration und Freigabe über den FileProvider. Automatische System-Backups und Geräteübertragungen sind durch Manifest und explizite Ausschlussregeln gesperrt. Der FileProvider ist auf Fahrtenordner begrenzt; interne Status-Broadcasts sind paketgebunden. Autorisierte Gegen-Apps werden weiterhin über die bestehende Paket-/Signaturprüfung zugelassen.
+
+### Bestehende Funktionen aus 1.6.13
 
 `AverageTracker.recordRideDelta` behandelt eine ausgeschlossene Pause ohne Zuwachs als vollständig, auch wenn das BMS gerade nicht erreichbar ist. Fortsetzen ergänzt keinen künstlichen Lückenmarker; Beenden aus der Pause wertet zuerst den eingefrorenen Stand aus. Alte Rohsummen bleiben erhalten. `energyIncomplete` und `recordedWhPerKm` erlauben die mit **≈** gekennzeichnete Anzeige erfasster Energie je Strecke. Der Java-Regressionstest deckt Pause, Persistenz, Fortsetzen, Beenden aus Pause und eine echte Messlücke ab.
 
@@ -27,7 +31,7 @@ Base64 ist lediglich ein Transportformat. Der Workflow schreibt den Keystore nur
 
 ## Offizielle Version
 
-Die öffentliche Version heißt **1.6.12**. Android verwendet intern **versionCode 44**, damit das Update über bereits installierte Versionen funktioniert. Die Versionsbezeichnung kann öffentlich neu beginnen; der interne Code muss bei jedem Update weiter steigen. App-ID und Signierschlüssel bleiben erhalten.
+Die öffentliche Version heißt **1.6.15**. Android verwendet intern **versionCode 49**, damit das Update über bereits installierte Versionen funktioniert. Die Versionsbezeichnung kann öffentlich neu beginnen; der interne Code muss bei jedem Update weiter steigen. App-ID und Signierschlüssel bleiben erhalten.
 
 Build: Java 17, Gradle 8.9, Android SDK 35. Die Java-Tests decken Protokoll, Strom-Skalierung und sichere Lastausgangssteuerung mit direkter Stromprüfung, manuelle Fahrtpause mit automatischer Fortsetzung, Reichweite, Raster, Empfang, bestätigten Stillstand, Skalenfarbverläufe, Kontrast inaktiver Skalen im dunklen Design, umgekehrte Skalenrichtung, die Verbrauchsumrechnung pro 10 km, Durchschnittsfenster bis 100000 m, aktuelle Fahrt, unabhängige persistente Reset-Zähler und BMS-Messlücken, Statusposition im Querformatkopf, übernommene Layouts und scrollbare Untermenüs ab; Android Lint und Emulatorprüfungen unter Android 13/15 ergänzen die Prüfung. Die Offline-Höhenkorrektur wird zusätzlich unter Android 8 geprüft. Reales BLE/GPS und Samsung-Routinen müssen am eigenen Roller geprüft werden.
 

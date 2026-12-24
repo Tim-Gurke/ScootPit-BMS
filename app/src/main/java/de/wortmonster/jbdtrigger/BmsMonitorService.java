@@ -1094,7 +1094,7 @@ public class BmsMonitorService extends Service implements LocationListener {
     }
 
     private void emit(String action) {
-        sendBroadcast(baseIntent(action));
+        sendBroadcast(baseIntent(action).setPackage(getPackageName()));
     }
 
     private Intent baseIntent(String action) {

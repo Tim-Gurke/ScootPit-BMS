@@ -12,7 +12,7 @@ ScootPit BMS wurde mit dem **Joyor T6E Pro und dem JBD SP14S004** entwickelt. Di
 
 **ScootPit – für alle, die ihren Roller überwachen wollen, ohne selbst überwacht zu werden.**
 
-**Version 1.6.14 · [APK herunterladen](https://github.com/Tim-Gurke/ScootPit-BMS/releases/latest)**
+**Version 1.6.15 · [APK herunterladen](https://github.com/Tim-Gurke/ScootPit-BMS/releases/latest)**
 
 **[Bedienungsanleitung mit Bildern: Was finde ich wo und wie funktioniert es?](docs/anleitung.md)**
 
@@ -92,6 +92,15 @@ Am Lenker wird ScootPit zum **persönlichen Energie-Cockpit**: Der Verbrauch ein
 <p><img src="docs/assets/screenshots/fahrtenbuch-ordnerimport.jpg" width="260" alt="Fahrtenbuch mit Zeitraumwahl sowie Import des kompletten Ordners oder einzelner Fahrten"></p>
 <em>Im Fahrtenbuch kannst du einen Zeitraum wählen und den gesamten Scooter-Fahrtenordner oder einzelne CSV-/GPX-Fahrten importieren.</em>
 
+
+## Neu in 1.6.15 – Datenschutz und Sicherheit
+
+- Fahrtdateien werden im app-internen Speicher abgelegt. Vorhandene lokale Fahrten werden geprüft und übernommen; bei Konflikten bleiben die Originale erhalten. Eigene gewählte Exportordner bleiben bestehen.
+- Automatische Android-Cloud-Sicherungen und System-Datentransfers der App-Daten sind deaktiviert. Bewusste Sicherungen und Exporte über die App bleiben möglich.
+- Interne BMS-Statusmeldungen sind auf ScootPit begrenzt; die autorisierte lokale Kopplung bleibt erhalten. Diagnose-Logs enthalten weniger potenziell persönliche Angaben.
+- Unverschlüsselte HTTP-Verbindungen sind ausdrücklich gesperrt. Wetter und Karten bleiben optionale Online-Funktionen; keine Konten, keine Tracking-Integration.
+
+[Änderungen und Update-Hinweise für 1.6.15](RELEASE-NOTES-1.6.15.md)
 
 ## Neu in 1.6.14
 
@@ -246,7 +255,7 @@ Vorhandene Profile, Kilometer, Layouts und Fahrten bleiben bei einem kompatiblen
 
 ## Datenschutz
 
-Die App speichert Fahrtdateien, Profile und persönliche Bilder lokal und überträgt sie nicht an GitHub. Wetterdaten sind optional: Dafür werden gerundete Standortkoordinaten bei automatischen Aktualisierungen höchstens alle 15 Minuten an Open-Meteo gesendet; Antippen einer Temperaturkachel kann zusätzlich eine manuelle Abfrage auslösen. Beim Öffnen einer Karte werden die sichtbaren Hintergrundkacheln von OpenStreetMap geladen; der Anbieter erhält deine IP-Adresse und die angefragten Kartenausschnitte. Die Route selbst wird lokal gezeichnet, die Fahrtdatei wird nicht hochgeladen. Statistiken benötigen kein Internet.
+Die App speichert Fahrtdateien, Profile und persönliche Bilder lokal und überträgt sie nicht an GitHub. Ab 1.6.15 sind Fahrtdateien im internen, app-eigenen Speicher; automatische Android-Sicherungen und System-Datentransfers sind deaktiviert. Selbst gewählte Export- und Sicherungsordner (auch mögliche Cloud-Anbieter) bleiben in deiner Verantwortung. Vor Deinstallation oder Gerätewechsel eine eigene Sicherung und einen vollständigen Fahrtenexport anlegen. Wetterdaten sind optional: Dafür werden gerundete Standortkoordinaten bei automatischen Aktualisierungen höchstens alle 15 Minuten an Open-Meteo gesendet; Antippen einer Temperaturkachel kann zusätzlich eine manuelle Abfrage auslösen. Beim Öffnen einer Karte werden die sichtbaren Hintergrundkacheln von OpenStreetMap geladen; der Anbieter erhält deine IP-Adresse und die angefragten Kartenausschnitte. Die Route selbst wird lokal gezeichnet, die Fahrtdatei wird nicht hochgeladen. Statistiken benötigen kein Internet.
 
 Bei Nutzung der lokalen Watt’n’Pit-Kopplung erhält die berechtigte App auf demselben Handy aktuelle BMS-Grunddaten und die Gerätekennung zur Zuordnung. GPS-Koordinaten, Fahrtrouten und Schlüssel gehören nicht zu diesem Austausch. [Umfang und Voraussetzungen](docs/watt-n-pit.md).
 

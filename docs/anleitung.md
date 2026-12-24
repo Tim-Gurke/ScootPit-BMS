@@ -2,11 +2,11 @@
 
 [← Zur Übersicht](../README.md) · [Aktuelle APK herunterladen](https://github.com/Tim-Gurke/ScootPit-BMS/releases/latest)
 
-**Stand: Version 1.6.13.** Diese Anleitung führt von der Einrichtung bis zum eigenen Cockpit. Die aktuelle Cockpit- und Appinfoaufnahme zeigt 1.6.13; weitere Menü- und Cockpitbeispiele stammen aus 1.6.9, die Sperrhinweise aus 1.6.12. Sie entstehen direkt aus der App im Android-Emulator. Die Bedienwege gelten weiterhin. **Ihre Messwerte und das Profil „Beispiel-Scooter“ dienen der Erklärung.** Die Aufnahmen aus dem Fahrtenbuch stammen aus früheren Appversionen; ihre Funktionen sind weiterhin erreichbar.
+**Stand: Version 1.6.15.** Diese Anleitung führt von der Einrichtung bis zum eigenen Cockpit. Die weiterhin verwendeten Cockpit- und Appinfoaufnahmen zeigen 1.6.13; weitere Menü- und Cockpitbeispiele stammen aus 1.6.9, die Sperrhinweise aus 1.6.12. Sie entstehen direkt aus der App im Android-Emulator. Die Bedienwege gelten weiterhin. **Ihre Messwerte und das Profil „Beispiel-Scooter“ dienen der Erklärung.** Die Aufnahmen aus dem Fahrtenbuch stammen aus früheren Appversionen; ihre Funktionen sind weiterhin erreichbar.
 
 ## 1. Einrichten und die erste Fahrt aufzeichnen
 
-1. Die signierte **ScootPit-BMS-v1.6.13.apk** aus dem Release herunterladen und auf dem Handy öffnen. Bei einem Update über die vorhandene App installieren.
+1. Die signierte **ScootPit-BMS-v1.6.15.apk** aus dem Release herunterladen und auf dem Handy öffnen. Bei einem Update über die vorhandene App installieren.
 2. Die angefragten Berechtigungen für **Geräte in der Nähe/Bluetooth**, **präzisen Standort** und **Benachrichtigungen** erlauben. Bluetooth und Standort am Handy einschalten.
 3. Den Profilnamen im Appkopf antippen. Das Profil bei Bedarf umbenennen oder ein eigenes anlegen.
 4. Über **BMS auswählen** beziehungsweise **Einstellungen → BMS und Fahrt-Erkennung → BMS auswählen → Suche starten** das eigene BMS auswählen. Die App startet ohne fest hinterlegtes Gerät. [BMS-Kompatibilität](bms.md).
@@ -188,7 +188,7 @@ Die Route lässt sich verschieben und zoomen; **Route** passt die ganze Strecke 
 
 Liegt bereits eine Einstellungsdatei im ausgewählten Ordner, fragt ScootPit nach **Laden** oder **Überschreiben**. Einstellungen vor dem Laden sichern, wenn der bisherige Stand erhalten bleiben soll. Das Laden erfordert beendete Bereitschaft. Nach einer Neuinstallation die Zugriffsrechte für die Ordner erneut erteilen.
 
-Bei fehlgeschlagenen Kopien **Speichern / ausstehende Kopien erneut versuchen** wählen. Die App behält die lokalen Fahrtdateien für einen erneuten Versuch. Eine Einstellungssicherung enthält die Konfiguration; das Fahrtenbuch wird über seinen eigenen Ordner gesichert.
+Ab 1.6.15 werden Fahrten im internen App-Speicher gespeichert. Bestehende Fahrten werden nach Inhaltsprüfung übernommen; bei einem Konflikt bleiben die Originale erhalten. System-Cloud-Backup und System-Datentransfer sind deaktiviert. Vor einem Gerätewechsel oder einer Deinstallation Einstellungen und Fahrten bewusst sichern. Bei fehlgeschlagenen Kopien **Speichern / ausstehende Kopien erneut versuchen** wählen. Die App behält die lokalen Fahrtdateien für einen erneuten Versuch. Eine Einstellungssicherung enthält die Konfiguration; das Fahrtenbuch wird über seinen eigenen Ordner gesichert.
 
 ## 11. BMS-Lastausgang und optionale Wegfahrsperre
 

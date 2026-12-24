@@ -55,7 +55,7 @@ final class CockpitStyles {
                 if(profile.getString("id").equals(active))current=settings;changed=true;
             }
             if(changed){SharedPreferences.Editor edit=prefs.edit().putString(ScooterProfiles.LIST,profiles.toString());if(current!=null)ScooterProfiles.put(edit,current);if(!edit.commit())throw new java.io.IOException("Design konnte nicht gespeichert werden");}
-        }catch(Exception e){android.util.Log.e("ScootPit","Darstellungswerte konnten nicht übernommen werden",e);}
+        }catch(Exception e){android.util.Log.e("ScootPit","Darstellungswerte konnten nicht übernommen werden");}
     }
     private static boolean sameLayout(JSONArray current,JSONArray reference)throws JSONException{
         if(current.length()!=reference.length())return false;

@@ -44,7 +44,7 @@ final class ScooterProfiles {
         java.util.Map<String,String> result=new java.util.LinkedHashMap<>();
         try{JSONArray all=export(p);for(int i=0;i<all.length();i++){JSONObject profile=all.getJSONObject(i);String address=profile.getJSONObject("settings").optString("device_address","").toUpperCase(java.util.Locale.ROOT);
             if(android.bluetooth.BluetoothAdapter.checkBluetoothAddress(address)){if(result.containsKey(address))result.put(address,"");else result.put(address,profile.getString("id"));}}}
-        catch(Exception e){android.util.Log.e("ScootPit","BMS-Profile konnten nicht gelesen werden",e);}
+        catch(Exception e){android.util.Log.e("ScootPit","BMS-Profile konnten nicht gelesen werden");}
         result.values().removeIf(String::isEmpty);return result;
     }
     static void put(SharedPreferences.Editor edit,JSONObject values)throws JSONException{

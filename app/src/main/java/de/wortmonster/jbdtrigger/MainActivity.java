@@ -81,7 +81,7 @@ public class MainActivity extends Activity {
 
     private final java.util.HashMap<String,String> orientationDrafts=new java.util.HashMap<>(),orientationSaved=new java.util.HashMap<>();
     private String boardKey(){return getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE?"cockpit_board_landscape":"cockpit_board";}
-    private JSONArray loadBoard(){JSONArray tiles=CockpitBoard.load(prefs,boardKey());try{if(AverageMetrics.ensureIds(tiles))prefs.edit().putString(boardKey(),tiles.toString()).apply();}catch(Exception e){android.util.Log.e("ScootPit","Durchschnittskacheln konnten nicht geladen werden",e);}return tiles;}
+    private JSONArray loadBoard(){JSONArray tiles=CockpitBoard.load(prefs,boardKey());try{if(AverageMetrics.ensureIds(tiles))prefs.edit().putString(boardKey(),tiles.toString()).apply();}catch(Exception e){android.util.Log.e("ScootPit","Durchschnittskacheln konnten nicht geladen werden");}return tiles;}
     @Override protected void onCreate(Bundle state) {
         prefs=getSharedPreferences("settings",MODE_PRIVATE);
         setTheme(CockpitTheme.light(prefs)?R.style.AppThemeLight:R.style.AppTheme);
@@ -131,7 +131,7 @@ public class MainActivity extends Activity {
             SharedPreferences.Editor edit=prefs.edit().putString("cockpit_board",portrait.toString()).putString("cockpit_board_landscape",landscape.toString()).putString("cockpit_design_version",root.optString("cockpit_design_version","1.2.1")).putString("cockpit_board_landscape_version",root.optString("cockpit_board_landscape_version","1.2.1"));
             java.util.Iterator<String> settingKeys=settings.keys();while(settingKeys.hasNext()){String key=settingKeys.next();Object value=settings.get(key);if(value instanceof Boolean)edit.putBoolean(key,(Boolean)value);else if(value instanceof String)edit.putString(key,(String)value);}
             if(!edit.commit())throw new java.io.IOException("Standard-Cockpit konnte nicht gespeichert werden");
-        }catch(Exception e){android.util.Log.e("ScootPit","Standard-Cockpit konnte nicht geladen werden",e);}
+        }catch(Exception e){android.util.Log.e("ScootPit","Standard-Cockpit konnte nicht geladen werden");}
     }
     private void migrateImportedCockpitSettings(){
         if("1.6.1".equals(prefs.getString("cockpit_imported_settings_version","")))return;
@@ -149,7 +149,7 @@ public class MainActivity extends Activity {
             SharedPreferences.Editor update=prefs.edit().putString(ScooterProfiles.LIST,profiles.toString()).putString("cockpit_imported_settings_version","1.6.1");
             if(activeSettings!=null)for(String key:new String[]{"cockpit_board","cockpit_board_landscape"})if(activeSettings.has(key))update.putString(key,activeSettings.getString(key));
             if(!update.commit())throw new java.io.IOException("Cockpit-Einstellungen konnten nicht aktualisiert werden");
-        }catch(Exception e){android.util.Log.e("ScootPit","Cockpit-Einstellungsupdate konnte nicht übernommen werden",e);}
+        }catch(Exception e){android.util.Log.e("ScootPit","Cockpit-Einstellungsupdate konnte nicht übernommen werden");}
     }
     private int color(String value,int fallback){try{return Color.parseColor(value);}catch(Exception e){return fallback;}}
     private int accent(){return color(prefs.getString("accent_color","#FF9800"),0xffff9800);}
@@ -430,7 +430,7 @@ public class MainActivity extends Activity {
         updateTripAction(trip);
         updateCockpitScreenAwake(BmsMonitorService.running);
         String detail=intent.getStringExtra("state");
-        String storageError=prefs.getString("trip_storage_error",prefs.getString("settings_storage_error",""));
+        String storageError=prefs.getString(TripStorage.MIGRATION_ERROR,prefs.getString("trip_storage_error",prefs.getString("settings_storage_error","")));
         if(!storageError.isEmpty())detail=storageError;
         if(detail!=null && !detail.equals(lastLogState)){
             lastLogState=detail;log.addLast(DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date())+" · "+detail);
@@ -613,7 +613,11 @@ public class MainActivity extends Activity {
                 .setView(scrollMenu(content)).setNegativeButton("Schließen", null)
                 .setNeutralButton("Kopieren", (d,w) -> {
                     android.content.ClipboardManager clipboard = getSystemService(android.content.ClipboardManager.class);
-                    if (clipboard != null) clipboard.setPrimaryClip(android.content.ClipData.newPlainText("ScootPit-Verbindungsdiagnose", report.getText()));
+                    if (clipboard != null) {
+                        android.content.ClipData clip=android.content.ClipData.newPlainText("ScootPit-Verbindungsdiagnose", report.getText());
+                        android.os.PersistableBundle extras=new android.os.PersistableBundle();extras.putBoolean("android.content.extra.IS_SENSITIVE",true);clip.getDescription().setExtras(extras);
+                        clipboard.setPrimaryClip(clip);
+                    }
                 })
                 .setPositiveButton("Teilen", (d,w) -> {
                     Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
@@ -756,7 +760,7 @@ public class MainActivity extends Activity {
     private void storageSettings(){
         String settings=prefs.getString(StorageFolders.SETTINGS,""),trips=prefs.getString(StorageFolders.TRIPS,"");
         String status="Einstellungen: "+(settings.isEmpty()?"App-Speicher":prefs.getString(StorageFolders.SETTINGS+"_label",settings))+"\n\nFahrtenbuch: "+(trips.isEmpty()?"App-Speicher":prefs.getString(StorageFolders.TRIPS+"_label",trips));
-        String error=prefs.getString("settings_storage_error","")+"\n"+prefs.getString("trip_storage_error","");
+        String error=prefs.getString("settings_storage_error","")+"\n"+prefs.getString("trip_storage_error","")+"\n"+prefs.getString(TripStorage.MIGRATION_ERROR,"");
         LinearLayout l=column();l.addView(label(status,12,muted()));if(!error.trim().isEmpty())l.addView(label(error.trim(),12,RED));
         Button settingsButton=button("Ordner für Einstellungen wählen"),tripButton=button("Ordner für Fahrtenbuch wählen"),load=button("Einstellungen aus gewähltem Ordner laden"),retry=button("Speichern / ausstehende Kopien erneut versuchen");
         for(Button b:new Button[]{settingsButton,tripButton,load,retry})l.addView(b);
@@ -764,7 +768,7 @@ public class MainActivity extends Activity {
         load.setOnClickListener(v->{if(settings.isEmpty())return;if(BmsMonitorService.running){Toast.makeText(this,"Vor dem Laden Bereitschaft beenden",Toast.LENGTH_LONG).show();return;}
             new AlertDialog.Builder(this).setMessage("Aktuelle Einstellungen durch die Datei im gewählten Ordner ersetzen?").setPositiveButton("Laden",(d,w)->StorageFolders.install(this).run(()->{try{StorageFolders.install(this).importSettings(settings);}catch(Exception e){throw new IllegalStateException(e.getMessage());}},errorMessage->{if(errorMessage==null){boardTiles=loadBoard();rebuild();}Toast.makeText(this,errorMessage==null?"Einstellungen geladen":errorMessage,Toast.LENGTH_LONG).show();})).setNegativeButton("Zurück",null).show();});
         retry.setOnClickListener(v->{StorageFolders.install(this).retryAsync();Toast.makeText(this,"Speicherung wird erneut versucht. Ergebnis hier nach erneutem Öffnen.",Toast.LENGTH_LONG).show();});
-        l.addView(label("Fahrten werden während der Aufzeichnung lokal gepuffert und nach Abschluss in den gewählten Ordner kopiert. Ordnerwechsel gilt ab der nächsten Fahrt. Die lokale Kopie bleibt zum Teilen erhalten.",12,muted()));
+        l.addView(label("Fahrten und Einstellungen bleiben im geschützten App-Speicher. Android-Cloud-Backups sind deaktiviert. Gewählte Sicherungsordner werden weiterhin genutzt; Fahrten werden nach Abschluss dorthin kopiert. Ordnerwechsel gilt ab der nächsten Fahrt. Vorhandene Fahrten werden bei Bedarf geprüft übernommen. Bei einer Störung bleiben alte Dateien erhalten.",12,muted()));
         storageDialog=new AlertDialog.Builder(this).setTitle("Separate Speicherorte").setView(scrollMenu(l)).setNegativeButton("Schließen",null).create();storageDialog.show();limitDialogHeight(storageDialog,.82f);
     }
     void chooseTripImport(JournalUi journal){
@@ -965,8 +969,8 @@ public class MainActivity extends Activity {
     private void shareLastTrip() {
         String gpxPath = prefs.getString("last_gpx", "");
         String csvPath = prefs.getString("last_csv", "");
-        File gpx = new File(gpxPath);
-        File csv = new File(csvPath);
+        File gpx = TripStorage.resolve(this,gpxPath);
+        File csv = TripStorage.resolve(this,csvPath);
         if (!gpx.exists() || !csv.exists()) {
             Toast.makeText(this, "Noch keine vollständige Fahrt gespeichert", Toast.LENGTH_LONG).show();
             return;

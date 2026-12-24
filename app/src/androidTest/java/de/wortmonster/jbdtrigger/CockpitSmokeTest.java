@@ -16,6 +16,42 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /** Device smoke check: fresh launch, actual rendered measurements, persistence and editors. */
 public class CockpitSmokeTest extends Instrumentation {
+    /** Run against real Android app-specific directories and saved absolute path references. */
+    private void privateRideMigrationCheck(SharedPreferences prefs)throws Exception {
+        android.content.Context context=getTargetContext();
+        File legacy=TripStorage.legacyRoot(context);
+        if(legacy==null)throw new AssertionError("Emulator external storage unavailable");
+        File old=new File(legacy,"migration-test"),target=TripStorage.folder(context,"migration-test");
+        if(!old.isDirectory()&&!old.mkdirs())throw new AssertionError("Legacy directory");
+        File csv=new File(old,"test.csv"),gpx=new File(old,"test.gpx"),json=new File(old,"test.json");
+        String priorCsv=prefs.getString("last_csv",null),priorGpx=prefs.getString("last_gpx",null);
+        try {
+            for(File file:new File[]{csv,gpx,json})java.nio.file.Files.write(file.toPath(),file.getName().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            prefs.edit().putString("last_csv",csv.getAbsolutePath()).putString("last_gpx",gpx.getAbsolutePath()).commit();
+            java.util.concurrent.CountDownLatch latch=new java.util.concurrent.CountDownLatch(1);
+            AtomicReference<String> error=new AtomicReference<>();
+            StorageFolders.install(context).run(()->TripStorage.migrate(context,prefs),message->{error.set(message);latch.countDown();});
+            if(!latch.await(30,java.util.concurrent.TimeUnit.SECONDS)||error.get()!=null)throw new AssertionError("Migration worker");
+            for(File file:new File[]{csv,gpx,json}){
+                File actual=new File(target,file.getName());
+                if(file.exists()||!actual.isFile()||!new String(java.nio.file.Files.readAllBytes(actual.toPath()),java.nio.charset.StandardCharsets.UTF_8).equals(file.getName()))
+                    throw new AssertionError("Ride file not verified and migrated");
+                if(!TripStorage.resolve(context,file.getAbsolutePath()).equals(actual))throw new AssertionError("Old path resolution");
+            }
+            if(!prefs.getString("last_csv","").equals(new File(target,"test.csv").getAbsolutePath())
+                    ||!prefs.getString("last_gpx","").equals(new File(target,"test.gpx").getAbsolutePath()))
+                throw new AssertionError("Last ride paths");
+            androidx.core.content.FileProvider.getUriForFile(context,context.getPackageName()+".files",new File(target,"test.csv"));
+        } finally {
+            SharedPreferences.Editor restore=prefs.edit();
+            if(priorCsv==null)restore.remove("last_csv");else restore.putString("last_csv",priorCsv);
+            if(priorGpx==null)restore.remove("last_gpx");else restore.putString("last_gpx",priorGpx);
+            restore.commit();
+            for(String file:new String[]{"test.csv","test.gpx","test.json"}){new File(old,file).delete();new File(target,file).delete();}
+            old.delete();target.delete();
+        }
+    }
+
     private boolean guideOnly, altitudeOnly;
     @Override public void onCreate(Bundle arguments) { guideOnly=arguments!=null&&"guide".equals(arguments.getString("mode"));altitudeOnly=arguments!=null&&"altitude".equals(arguments.getString("mode"));super.onCreate(arguments);start(); }
     @Override public void onStart() {
@@ -39,6 +75,7 @@ public class CockpitSmokeTest extends Instrumentation {
             Activity activity=startActivitySync(new Intent(getTargetContext(),MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             waitForIdleSync();
             AltitudeCheck.run(getTargetContext(),prefs);
+            privateRideMigrationCheck(prefs);
             connectionDiagnosticsCheck(activity);
             checked(()->systemInsetsCheck(activity));
             checked(()->{

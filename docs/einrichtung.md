@@ -1,5 +1,7 @@
 # Installation und Ersteinrichtung
 
+Ab 1.6.15 liegen die Arbeitskopien der Fahrten im internen App-Speicher. Alte app-eigene externe Fahrtdateien werden nach Inhaltsprüfung übernommen. Bei nicht auflösbaren Konflikten bleiben die Originale erhalten; unter Speicherorte kann die Übernahme erneut versucht werden. Android-Systembackup und System-Datentransfer sind deaktiviert. Vor einem Gerätewechsel oder einer Deinstallation die bewusst gewählten Sicherungs- und Exportordner verwenden.
+
 [← Übersicht](../README.md) · [Bedienungsanleitung mit Bildern](anleitung.md)
 
 ## Build, Tests und Installation

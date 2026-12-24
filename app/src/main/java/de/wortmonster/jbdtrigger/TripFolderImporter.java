@@ -40,10 +40,10 @@ final class TripFolderImporter {
         }
         int found=candidates.size();if(found==0)throw new IOException(entries.isEmpty()?"Der ausgewählte Ordner ist leer.":"Keine vollständigen ScootPit-Fahrten gefunden. Benötigt werden die JSON- und CSV-Dateien pro Fahrt.");
         File destination=TripImporter.folder(context,scooterId);if(!destination.exists()&&!destination.mkdirs())throw new IOException("Fahrtenordner konnte nicht angelegt werden.");
-        Set<String> fingerprints=new HashSet<>();Set<String> occupied=new HashSet<>();File[] existing=destination.listFiles();
+        Set<String> fingerprints=new HashSet<>();Set<String> occupied=new HashSet<>();for(File existingFolder:TripStorage.folders(context,scooterId)){File[] existing=existingFolder.listFiles();
         if(existing!=null)for(File f:existing){occupied.add(f.getName());if(!f.getName().endsWith(".json"))continue;try{
-            JSONObject m=new JSONObject(new String(read(f,1024*1024),StandardCharsets.UTF_8));File csv=new File(destination,f.getName().substring(0,f.getName().length()-5)+".csv");if(csv.isFile())fingerprints.add(fingerprint(m,hash(csv)));
-        }catch(Exception ignored){}}
+            JSONObject m=new JSONObject(new String(read(f,1024*1024),StandardCharsets.UTF_8));File csv=new File(existingFolder,f.getName().substring(0,f.getName().length()-5)+".csv");if(csv.isFile())fingerprints.add(fingerprint(m,hash(csv)));
+        }catch(Exception ignored){}}}
         int imported=0,duplicates=0;
         for(RideFile ride:candidates){
             byte[] csvBytes=read(context,tree,ride.csv.id,MAX_FILE_BYTES,budget);String header=firstLine(csvBytes);

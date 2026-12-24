@@ -2,7 +2,6 @@ package de.wortmonster.jbdtrigger;
 
 import android.content.Context;
 import android.location.Location;
-import android.os.Environment;
 
 import java.io.BufferedWriter;
 import java.io.File;
@@ -50,9 +49,7 @@ final class TripRecorder {
         this.startedAt = startedAt;
         android.content.SharedPreferences prefs=context.getSharedPreferences("settings",0);
         scooterId=prefs.getString(ScooterProfiles.ACTIVE,"legacy");scooterName=ScooterProfiles.name(prefs);
-        File root = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
-        if (root == null) root = new File(context.getFilesDir(), "trips");
-        File directory = new File(new File(root, "ScootPit-BMS"),scooterId);
+        File directory = TripStorage.folder(context,scooterId);
         if (!directory.exists() && !directory.mkdirs()) {
             throw new IOException("Fahrtenordner konnte nicht angelegt werden");
         }
@@ -105,7 +102,7 @@ final class TripRecorder {
         gpx = null;
         csv = null;
         Summary summary=new Summary(startedAt, endedAt, distanceMeters, maxSpeedKmh, ascentMeters, energyWh, gpxFile, csvFile);
-        try(BufferedWriter metadata=new BufferedWriter(new FileWriter(summary.metadataFile))){metadata.write(new org.json.JSONObject().put("scooter_id",scooterId).put("scooter_name",scooterName).put("started_at",startedAt).put("ended_at",endedAt).put("moving_ms",movingMs).put("standing_ms",standingMs).put("distance_m",distanceMeters).put("max_speed_kmh",maxSpeedKmh).put("ascent_m",ascentMeters).put("altitude_reference",AltitudeReference.MSL).put("energy_wh",energyWh).put("max_power_w",maxPowerW).put("outside_temperature_c",Double.isFinite(outside)?outside:org.json.JSONObject.NULL).put("temp1_c",Double.isFinite(temp1)?temp1:org.json.JSONObject.NULL).put("temp2_c",Double.isFinite(temp2)?temp2:org.json.JSONObject.NULL).toString(2));}catch(Exception e){android.util.Log.e("Joyor","Fahrtzusammenfassung konnte nicht gespeichert werden",e);}
+        try(BufferedWriter metadata=new BufferedWriter(new FileWriter(summary.metadataFile))){metadata.write(new org.json.JSONObject().put("scooter_id",scooterId).put("scooter_name",scooterName).put("started_at",startedAt).put("ended_at",endedAt).put("moving_ms",movingMs).put("standing_ms",standingMs).put("distance_m",distanceMeters).put("max_speed_kmh",maxSpeedKmh).put("ascent_m",ascentMeters).put("altitude_reference",AltitudeReference.MSL).put("energy_wh",energyWh).put("max_power_w",maxPowerW).put("outside_temperature_c",Double.isFinite(outside)?outside:org.json.JSONObject.NULL).put("temp1_c",Double.isFinite(temp1)?temp1:org.json.JSONObject.NULL).put("temp2_c",Double.isFinite(temp2)?temp2:org.json.JSONObject.NULL).toString(2));}catch(Exception e){android.util.Log.e("Joyor","Fahrtzusammenfassung konnte nicht gespeichert werden");}
         return summary;
     }
 

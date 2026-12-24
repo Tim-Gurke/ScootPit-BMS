@@ -61,7 +61,7 @@ final class JournalUi {
     }
     private void load(TripJournal.Ride ride,Runnable next){
         AlertDialog wait=new AlertDialog.Builder(activity).setMessage("Aufzeichnung wird gelesen …").create();wait.show();
-        StorageFolders.install(activity).run(()->{try{TripJournal.loadPoints(ride);}catch(Exception e){throw new IllegalStateException(e.getMessage());}},error->{wait.dismiss();if(activity.isFinishing())return;if(error!=null)Toast.makeText(activity,error,Toast.LENGTH_LONG).show();else next.run();});
+        StorageFolders.install(activity).run(()->{try{ride.csv=TripStorage.resolve(activity,ride.csv.getPath());ride.gpx=TripStorage.resolve(activity,ride.gpx.getPath());TripJournal.loadPoints(ride);}catch(Exception e){throw new IllegalStateException(e.getMessage());}},error->{wait.dismiss();if(activity.isFinishing())return;if(error!=null)Toast.makeText(activity,error,Toast.LENGTH_LONG).show();else next.run();});
     }
     private void chooseStats(Runnable next){
         Set<String> selection=selected();boolean[] checked=new boolean[KEYS.length];for(int i=0;i<checked.length;i++)checked[i]=selection.contains(KEYS[i]);
@@ -117,7 +117,7 @@ final class JournalUi {
         AlertDialog d=new AlertDialog.Builder(activity).setTitle("Fahrtroute · "+date(ride.start)).setView(scroll(l)).setNegativeButton("Zurück",null).create();d.show();d.getWindow().setLayout(-1,(int)(activity.getResources().getDisplayMetrics().heightPixels*.88));
     }
     private void share(TripJournal.Ride ride){
-        try{ArrayList<Uri> files=new ArrayList<>();for(java.io.File f:new java.io.File[]{ride.gpx,ride.csv})if(f.isFile())files.add(FileProvider.getUriForFile(activity,activity.getPackageName()+".files",f));
+        try{ArrayList<Uri> files=new ArrayList<>();for(java.io.File original:new java.io.File[]{ride.gpx,ride.csv}){java.io.File f=TripStorage.resolve(activity,original.getPath());if(f.isFile())files.add(FileProvider.getUriForFile(activity,activity.getPackageName()+".files",f));}
             if(files.isEmpty())throw new Exception("Keine Fahrtdateien vorhanden");Intent intent=new Intent(Intent.ACTION_SEND_MULTIPLE).setType("application/octet-stream").putParcelableArrayListExtra(Intent.EXTRA_STREAM,files).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);activity.startActivity(Intent.createChooser(intent,"Fahrt teilen"));
         }catch(Exception e){Toast.makeText(activity,e.getMessage(),Toast.LENGTH_LONG).show();}
     }

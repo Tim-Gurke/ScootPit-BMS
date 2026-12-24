@@ -3,7 +3,6 @@ package de.wortmonster.jbdtrigger;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;
-import android.os.Environment;
 import android.util.Xml;
 import org.json.JSONObject;
 import org.xmlpull.v1.XmlPullParser;
@@ -33,9 +32,9 @@ final class TripImporter {
         if(points.size()<2)throw new IOException("Die Datei enthält weniger als zwei gültige GPS-Punkte.");
         points.sort(Comparator.comparingLong(a->a.time));
         String digest=sha256(bytes);File folder=folder(context,prefs);if(!folder.exists()&&!folder.mkdirs())throw new IOException("Fahrtenordner konnte nicht angelegt werden.");
-        File[] old=folder.listFiles((dir,file)->file.endsWith(".json"));if(old!=null)for(File f:old)try{if(digest.equals(new JSONObject(new String(read(f),StandardCharsets.UTF_8)).optString("import_source_sha256")))throw new IOException("Diese Fahrt wurde bereits importiert.");}catch(IOException e){if(e.getMessage()!=null&&e.getMessage().contains("bereits importiert"))throw e;}catch(Exception ignored){}
+        for(File existing:TripStorage.folders(context,prefs.getString(ScooterProfiles.ACTIVE,"legacy"))){File[] old=existing.listFiles((dir,file)->file.endsWith(".json"));if(old!=null)for(File f:old)try{if(digest.equals(new JSONObject(new String(read(f),StandardCharsets.UTF_8)).optString("import_source_sha256")))throw new IOException("Diese Fahrt wurde bereits importiert.");}catch(IOException e){if(e.getMessage()!=null&&e.getMessage().contains("bereits importiert"))throw e;}catch(Exception ignored){}}
         Stats stats=stats(points);String stamp=new java.text.SimpleDateFormat("yyyy-MM-dd_HH-mm-ss",Locale.ROOT).format(new Date(stats.start));
-        String stem="ScootPit_import_"+stamp+"_"+digest.substring(0,8);File csvFile=new File(folder,stem+".csv"),gpxFile=new File(folder,stem+".gpx"),jsonFile=new File(folder,stem+".json");
+        String initialStem="ScootPit_import_"+stamp+"_"+digest.substring(0,8),stem=initialStem;for(int suffix=2;new File(folder,stem+".csv").exists()||new File(folder,stem+".gpx").exists()||new File(folder,stem+".json").exists();suffix++)stem=initialStem+"_"+suffix;File csvFile=new File(folder,stem+".csv"),gpxFile=new File(folder,stem+".gpx"),jsonFile=new File(folder,stem+".json");
         String csvText=csvText(points);write(csvFile,csvText.getBytes(StandardCharsets.UTF_8));
         write(gpxFile,csv?gpxText(points).getBytes(StandardCharsets.UTF_8):bytes);
         JSONObject metadata=new JSONObject().put("scooter_id",prefs.getString(ScooterProfiles.ACTIVE,"legacy")).put("scooter_name",ScooterProfiles.name(prefs)).put("started_at",stats.start).put("ended_at",stats.end).put("moving_ms",stats.moving).put("standing_ms",stats.standing).put("distance_m",stats.distance).put("max_speed_kmh",safe(stats.maxSpeed)).put("ascent_m",safe(stats.ascent)).put("altitude_reference",commonAltitudeReference(points)).put("energy_wh",safe(stats.energy)).put("max_power_w",safe(stats.maxPower)).put("outside_temperature_c",safe(stats.averageOutside)).put("temp1_c",safe(stats.averageTemp1)).put("temp2_c",safe(stats.averageTemp2)).put("imported",true).put("import_source_sha256",digest);
@@ -43,7 +42,7 @@ final class TripImporter {
     }
 
     static File folder(Context c,SharedPreferences p){return folder(c,p.getString(ScooterProfiles.ACTIVE,"legacy"));}
-    static File folder(Context c,String profileId){File root=c.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);if(root==null)root=new File(c.getFilesDir(),"trips");return new File(new File(root,"ScootPit-BMS"),profileId);}
+    static File folder(Context c,String profileId){return TripStorage.folder(c,profileId);}
     private static byte[] read(Context c,Uri uri)throws Exception{try(InputStream in=c.getContentResolver().openInputStream(uri);ByteArrayOutputStream out=new ByteArrayOutputStream()){if(in==null)throw new IOException("Datei nicht lesbar.");byte[] b=new byte[8192];int n,total=0;while((n=in.read(b))>=0){total+=n;if(total>32*1024*1024)throw new IOException("Fahrtdatei ist größer als 32 MB.");out.write(b,0,n);}return out.toByteArray();}}
     private static byte[] read(File f)throws IOException{try(InputStream in=new FileInputStream(f);ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[8192];int n;while((n=in.read(b))>=0)out.write(b,0,n);return out.toByteArray();}}
     private static void write(File f,byte[] bytes)throws IOException{File temp=new File(f.getParentFile(),f.getName()+".tmp");try(FileOutputStream out=new FileOutputStream(temp)){out.write(bytes);out.getFD().sync();}if(!temp.renameTo(f)){temp.delete();throw new IOException("Importdatei konnte nicht gespeichert werden.");}}
