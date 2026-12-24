@@ -268,7 +268,7 @@ Die veröffentlichte APK wurde am 24.12.2026 mit zwei unterschiedlichen Prüfwer
 | Prüfung | Ergebnis |
 | --- | --- |
 | [VirusTotal – vollständiger Online-Bericht](https://www.virustotal.com/gui/file/31af7fab9bba9e8a7149159ded606c2da19ac82413f739c2602487b1f9b5f603/details) | **0/67** – kein Prüfdienst meldete die APK als Schadsoftware. |
-| MobSF 4.7.2 – statische Sicherheitsanalyse | **74/100**, Note A (geringes Risiko); 0 Befunde mit hoher und 6 mit mittlerer Schwere. |
+| [MobSF 4.7.2 – statischer Online-Prüfbericht](https://mobsf.live/static_analyzer/1de8e560dbc352267edd4425fb4a20ba/) | **74/100**, Note A (geringes Risiko); 0 Befunde mit hoher und 6 mit mittlerer Schwere. |
 
 Die Ergebnisse beziehen sich auf die konkrete APK der Version 1.6.15. Automatisierte Analysen sind keine vollständige Sicherheitszertifizierung und ersetzen keine manuellen Prüfungen oder Gerätetests.
 
